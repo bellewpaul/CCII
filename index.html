@@ -1,0 +1,260 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.quiz-wrap { padding: 1.5rem 0; max-width: 680px; }
+.quiz-header { margin-bottom: 1.5rem; }
+.quiz-header h2 { font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.quiz-header p { font-size: 13px; color: var(--color-text-secondary); }
+.progress-bar-bg { height: 4px; background: var(--color-background-secondary); border-radius: 2px; margin-bottom: 1.5rem; }
+.progress-bar-fill { height: 4px; background: #1D9E75; border-radius: 2px; transition: width 0.4s ease; }
+.tag { display: inline-block; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 4px; margin-bottom: 10px; background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); letter-spacing: 0.03em; }
+.q-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+.q-num { font-size: 12px; color: var(--color-text-tertiary); font-weight: 500; margin-bottom: 8px; }
+.q-sentence { font-size: 15px; color: var(--color-text-primary); line-height: 1.7; margin-bottom: 14px; }
+.blank { display: inline-block; border-bottom: 2px solid #378ADD; min-width: 80px; text-align: center; padding: 0 4px; color: #185FA5; font-weight: 500; }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt-btn { text-align: left; padding: 9px 13px; font-size: 14px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); cursor: pointer; color: var(--color-text-primary); transition: background 0.15s, border-color 0.15s; display: flex; align-items: center; gap: 8px; }
+.opt-btn:hover:not(:disabled) { background: var(--color-background-secondary); border-color: var(--color-border-primary); }
+.opt-btn .opt-letter { font-size: 12px; font-weight: 500; color: var(--color-text-tertiary); min-width: 16px; }
+.opt-btn.correct { background: #EAF3DE; border-color: #639922; color: #3B6D11; }
+.opt-btn.correct .opt-letter { color: #639922; }
+.opt-btn.wrong { background: #FCEBEB; border-color: #A32D2D; color: #791F1F; }
+.opt-btn.wrong .opt-letter { color: #A32D2D; }
+.opt-btn:disabled { cursor: default; }
+.feedback { font-size: 13px; margin-top: 10px; padding: 8px 12px; border-radius: var(--border-radius-md); line-height: 1.6; }
+.feedback.correct-fb { background: #EAF3DE; color: #3B6D11; border: 0.5px solid #97C459; }
+.feedback.wrong-fb { background: #FCEBEB; color: #791F1F; border: 0.5px solid #F09595; }
+.quiz-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 1.5rem; }
+.score-display { font-size: 14px; color: var(--color-text-secondary); }
+.score-display span { font-weight: 500; color: var(--color-text-primary); }
+.nav-btns { display: flex; gap: 8px; }
+.nav-btn { padding: 8px 16px; font-size: 14px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; }
+.nav-btn:hover { background: var(--color-background-secondary); }
+.nav-btn.primary { background: #0F6E56; border-color: #0F6E56; color: #fff; }
+.nav-btn.primary:hover { background: #085041; }
+.nav-btn:disabled { opacity: 0.35; cursor: default; }
+.results-panel { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 1.5rem; text-align: center; margin-top: 1rem; }
+.results-score { font-size: 40px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.results-label { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+.results-breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1.5rem; }
+.rb-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px; }
+.rb-num { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.rb-lbl { font-size: 11px; color: var(--color-text-tertiary); margin-top: 2px; }
+.hidden { display: none; }
+</style>
+
+<div class="quiz-wrap">
+  <div class="quiz-header">
+    <h2>Word choice &amp; word form practice</h2>
+    <p>B2–C1 · 15 questions · Select the best option for each blank</p>
+  </div>
+  <div class="progress-bar-bg"><div class="progress-bar-fill" id="prog" style="width:0%"></div></div>
+  <div id="q-container"></div>
+  <div class="quiz-footer">
+    <div class="score-display">Score: <span id="score-live">0</span> / <span id="answered-live">0</span></div>
+    <div class="nav-btns">
+      <button class="nav-btn" id="prev-btn" onclick="navigate(-1)" disabled>← Prev</button>
+      <button class="nav-btn" id="next-btn" onclick="navigate(1)" disabled>Next →</button>
+      <button class="nav-btn primary hidden" id="results-btn" onclick="showResults()">See results</button>
+    </div>
+  </div>
+  <div id="results-panel" class="results-panel hidden"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    tag: "Word families",
+    sentence: "The committee's final ___ on the proposed merger was delayed pending further financial review.",
+    options: ["decide", "decided", "decision", "decisive"],
+    correct: 2,
+    explanation: "A noun is needed here as the subject. 'Decision' is the correct noun form. 'Decide' is a verb; 'decided' and 'decisive' are adjectives."
+  },
+  {
+    tag: "Adjective vs. adverb",
+    sentence: "Critics argued that the government's response to the housing crisis was ___ inadequate given the scale of demand.",
+    options: ["clear", "clarity", "cleared", "clearly"],
+    correct: 3,
+    explanation: "'Clearly' is the adverb required to modify the adjective 'inadequate.' 'Clear' is itself an adjective and cannot modify another adjective in this position."
+  },
+  {
+    tag: "Agreement",
+    sentence: "Each of the short stories in the collection ___ a distinct narrative voice, making the anthology difficult to categorize.",
+    options: ["have", "are having", "has", "have had"],
+    correct: 2,
+    explanation: "'Each' is a singular indefinite pronoun and always takes a singular verb. 'Has' is therefore correct, regardless of the plural noun in the prepositional phrase."
+  },
+  {
+    tag: "Word families",
+    sentence: "The ___ of the poem's central metaphor becomes apparent only in the final stanza, where the speaker directly addresses the reader.",
+    options: ["significant", "signify", "significance", "significantly"],
+    correct: 2,
+    explanation: "'Significance' is the noun required to fill the subject position. 'Significant' is an adjective; 'signify' is a verb; 'significantly' is an adverb."
+  },
+  {
+    tag: "Adjective vs. adverb",
+    sentence: "The researchers noted that urban temperatures had risen ___ over the past two decades, prompting urgent calls for policy reform.",
+    options: ["dramatic", "dramatical", "dramatically", "drama"],
+    correct: 2,
+    explanation: "'Dramatically' is the adverb needed to modify the verb 'risen.' 'Dramatic' is an adjective and cannot modify a verb."
+  },
+  {
+    tag: "Agreement",
+    sentence: "Neither the minister nor her advisers ___ prepared to comment on the leaked documents before the official press conference.",
+    options: ["was", "were", "has been", "is"],
+    correct: 1,
+    explanation: "With 'neither...nor,' the verb agrees with the subject closest to it — 'advisers' (plural), so 'were' is correct."
+  },
+  {
+    tag: "Word families",
+    sentence: "The foundation announced a major ___ in its funding strategy, shifting resources from infrastructure toward education.",
+    options: ["shift", "shifted", "shifting", "shiftly"],
+    correct: 0,
+    explanation: "'Shift' as a noun is correct after the article 'a.' 'Shifted' is the past tense verb form; 'shifting' is a present participle; 'shiftly' does not exist."
+  },
+  {
+    tag: "Adjective vs. adverb",
+    sentence: "Despite receiving ___ positive reviews, the novel failed to attract a wide readership outside academic circles.",
+    options: ["consistent", "consistently", "consistency", "consisted"],
+    correct: 1,
+    explanation: "'Consistently' (adverb) modifies the adjective 'positive.' 'Consistent' is an adjective and cannot modify another adjective."
+  },
+  {
+    tag: "Agreement",
+    sentence: "The series of investigative reports ___ widespread criticism of the agency's internal review process.",
+    options: ["have sparked", "were sparking", "has sparked", "spark"],
+    correct: 2,
+    explanation: "The head noun is 'series,' a collective singular noun, so the verb should be singular. 'Has sparked' is correct."
+  },
+  {
+    tag: "Word families",
+    sentence: "The author's use of fragmented syntax was seen as a deliberate ___ of the narrator's fractured psychological state.",
+    options: ["represent", "representable", "representative", "representation"],
+    correct: 3,
+    explanation: "'Representation' is the noun form needed after the article 'a.' 'Represent' is a verb; 'representative' as a noun refers to a person, not an abstract concept in this context."
+  },
+  {
+    tag: "Agreement",
+    sentence: "The data collected over three field seasons ___ compelling support for the hypothesis that migration patterns have shifted.",
+    options: ["provide", "provides", "are providing", "have provided"],
+    correct: 1,
+    explanation: "'Data' in formal academic writing is treated as an uncountable mass noun taking a singular verb, so 'provides' is correct in this register."
+  },
+  {
+    tag: "Adjective vs. adverb",
+    sentence: "The new regulations were ___ designed to address the gap between environmental targets and actual industrial practice.",
+    options: ["specific", "specificness", "specifically", "specification"],
+    correct: 2,
+    explanation: "'Specifically' is the adverb needed to modify the past participle 'designed.' The adjective 'specific' cannot perform this function."
+  },
+  {
+    tag: "Agreement",
+    sentence: "Not only the cost but also the long-term environmental consequences ___ being weighed by the planning committee.",
+    options: ["is", "are", "was", "has been"],
+    correct: 1,
+    explanation: "With 'not only...but also,' the verb agrees with the subject closest to it — 'consequences' (plural). 'Are' is the correct present continuous auxiliary."
+  },
+  {
+    tag: "Agreement",
+    sentence: "Every student in the advanced seminars ___ expected to submit an original research proposal by the end of term.",
+    options: ["are", "were", "is", "have been"],
+    correct: 2,
+    explanation: "'Every' is a singular determiner and always requires a singular verb, regardless of the noun or prepositional phrase that follows. 'Is' is correct."
+  },
+  {
+    tag: "Word families",
+    sentence: "A growing body of ___ evidence suggests that screen time before the age of two may affect cognitive development.",
+    options: ["empiric", "empirically", "empiricism", "empirical"],
+    correct: 3,
+    explanation: "'Empirical' is the adjective that modifies the noun 'evidence.' 'Empirically' is an adverb; 'empiricism' is a noun; 'empiric' is not standard in modern academic prose."
+  }
+];
+
+let current = 0;
+let answers = new Array(questions.length).fill(null);
+let score = 0;
+
+function render(idx) {
+  const q = questions[idx];
+  const answered = answers[idx] !== null;
+  const letters = ['a','b','c','d'];
+  let sentence = q.sentence.replace('___', `<span class="blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>`);
+  let optsHtml = q.options.map((o, i) => {
+    let cls = 'opt-btn';
+    if (answered) {
+      if (i === q.correct) cls += ' correct';
+      else if (i === answers[idx]) cls += ' wrong';
+    }
+    return `<button class="${cls}" onclick="choose(${idx},${i})" ${answered ? 'disabled' : ''}>
+      <span class="opt-letter">${letters[i]}.</span> ${o}
+    </button>`;
+  }).join('');
+  let feedbackHtml = '';
+  if (answered) {
+    const correct = answers[idx] === q.correct;
+    feedbackHtml = `<div class="feedback ${correct ? 'correct-fb' : 'wrong-fb'}">
+      ${correct ? '✓ Correct. ' : `✗ The correct answer is <strong>${letters[q.correct]}. ${q.options[q.correct]}</strong>. `}${q.explanation}
+    </div>`;
+  }
+  document.getElementById('q-container').innerHTML = `
+    <div class="q-card">
+      <div class="q-num">Question ${idx+1} of ${questions.length}</div>
+      <div class="tag">${q.tag}</div>
+      <div class="q-sentence">${sentence}</div>
+      <div class="options">${optsHtml}</div>
+      ${feedbackHtml}
+    </div>`;
+  document.getElementById('prog').style.width = ((idx+1)/questions.length*100)+'%';
+  document.getElementById('prev-btn').disabled = idx === 0;
+  document.getElementById('next-btn').disabled = !answered || idx === questions.length - 1;
+  document.getElementById('results-btn').classList.toggle('hidden', !answers.every(a => a !== null));
+  document.getElementById('score-live').textContent = score;
+  document.getElementById('answered-live').textContent = answers.filter(a => a !== null).length;
+}
+
+function choose(qIdx, optIdx) {
+  if (answers[qIdx] !== null) return;
+  answers[qIdx] = optIdx;
+  if (optIdx === questions[qIdx].correct) score++;
+  render(qIdx);
+}
+
+function navigate(dir) {
+  current = Math.max(0, Math.min(questions.length-1, current+dir));
+  render(current);
+}
+
+function showResults() {
+  const pct = Math.round(score/questions.length*100);
+  let msg = pct >= 80 ? 'Excellent work!' : pct >= 60 ? 'Good effort — review the explanations above.' : 'Keep practicing — revisit the feedback for each question.';
+  const tagScores = {};
+  questions.forEach((q,i) => {
+    if (!tagScores[q.tag]) tagScores[q.tag] = {correct:0,total:0};
+    tagScores[q.tag].total++;
+    if (answers[i] === q.correct) tagScores[q.tag].correct++;
+  });
+  const bds = Object.entries(tagScores).map(([tag, s]) =>
+    `<div class="rb-card"><div class="rb-num">${s.correct}/${s.total}</div><div class="rb-lbl">${tag}</div></div>`
+  ).join('');
+  const panel = document.getElementById('results-panel');
+  panel.innerHTML = `
+    <div class="results-score">${score}/${questions.length}</div>
+    <div class="results-label">${pct}% · ${msg}</div>
+    <div class="results-breakdown">${bds}</div>
+    <button class="nav-btn" onclick="restart()">Try again</button>
+  `;
+  panel.classList.remove('hidden');
+  panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function restart() {
+  answers = new Array(questions.length).fill(null);
+  score = 0;
+  current = 0;
+  document.getElementById('results-panel').classList.add('hidden');
+  render(0);
+}
+
+render(0);
+</script>
